@@ -1,0 +1,76 @@
+{
+  "project_info": {
+    "project_number": "356134236465",
+    "project_id": "aplikasi-baruku",
+    "storage_bucket": "aplikasi-baruku.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:356134236465:android:dd5d1835f4c6f669368010",
+        "android_client_info": {
+          "package_name": "com.rafdev.lakukasirpro"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "356134236465-s24tm05v3s7ui3svvqrtdj0dbkb1p36k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rafdev.lakukasirpro",
+            "certificate_hash": "0a1d4a6e87e417e41a2059e2b00282655d5c46d4"
+          }
+        },
+        {
+          "client_id": "356134236465-gr4htcu02kngksmh26qg3uu0re9flr86.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmBOX1vEG_zMrVm23pVWpyZkzQdv8QbGk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "356134236465-gr4htcu02kngksmh26qg3uu0re9flr86.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:356134236465:android:465ae0fd564a8e97368010",
+        "android_client_info": {
+          "package_name": "stiker.stempel"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "356134236465-gr4htcu02kngksmh26qg3uu0re9flr86.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmBOX1vEG_zMrVm23pVWpyZkzQdv8QbGk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "356134236465-gr4htcu02kngksmh26qg3uu0re9flr86.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

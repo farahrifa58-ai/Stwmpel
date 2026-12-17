@@ -1,0 +1,6 @@
+{
+  "name": "StempelKu",
+  "description": "Aplikasi stempel loyalitas pelanggan dengan kartu stiker 10 cap, persetujuan penjual, notifikasi WhatsApp, dan generator QR Code.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

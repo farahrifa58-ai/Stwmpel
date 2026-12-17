@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">StempelKu</string>
+    <string name="sign_in_with_google">Masuk dengan Google</string>
+    <string name="cd_hero_banner">Ilustrasi kartu stempel loyalitas StempelKu</string>
+    <string name="cd_sticker_preview">Pratinjau gambar kartu stiker loyalitas</string>
+    <string name="cd_qr_stand_poster">Pratinjau poster QR Code untuk stand kasir</string>
+    <string name="nav_scan">Scan / Cap</string>
+    <string name="nav_card">Kartu Stiker</string>
+    <string name="nav_admin">Penjual</string>
+    <string name="sign_out">Keluar</string>
+</resources>

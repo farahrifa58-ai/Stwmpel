@@ -1,0 +1,207 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWhatsapp(wa) {
+      return wa is string && wa.size() >= 9 && wa.size() <= 16 && wa.matches('^62[0-9]{7,14}$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'farahrifa58@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // 3. Entity Validation Helpers
+    function isValidCustomer(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             isValidWhatsapp(data.whatsapp) &&
+             data.current_stamps is int && data.current_stamps >= 0 && data.current_stamps <= 10 &&
+             data.total_lifetime_stamps is int && data.total_lifetime_stamps >= 0 &&
+             data.redeemed_rewards is int && data.redeemed_rewards >= 0 &&
+             data.user_id is string && data.user_id.size() >= 1 && data.user_id.size() <= 128 &&
+             data.last_stamp_at is timestamp && data.last_stamp_at <= request.time &&
+             data.created_at is timestamp && data.created_at <= request.time;
+    }
+
+    function isValidStampRequest(data) {
+      return isValidWhatsapp(data.customer_whatsapp) &&
+             data.customer_name is string && data.customer_name.size() >= 1 && data.customer_name.size() <= 80 &&
+             data.request_type in ['new_register', 'add_stamp'] &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.user_id is string && data.user_id.size() >= 1 && data.user_id.size() <= 128 &&
+             data.created_at is timestamp && data.created_at <= request.time &&
+             (!('reviewed_at' in data) || (data.reviewed_at is timestamp && data.reviewed_at <= request.time));
+    }
+
+    function isValidStampLog(data) {
+      return isValidWhatsapp(data.customer_whatsapp) &&
+             data.customer_name is string && data.customer_name.size() >= 1 && data.customer_name.size() <= 80 &&
+             data.action in ['new_register_stamp', 'add_stamp', 'claim_reward_reset', 'reject_request'] &&
+             data.stamp_before is int && data.stamp_before >= 0 && data.stamp_before <= 10 &&
+             data.stamp_after is int && data.stamp_after >= 0 && data.stamp_after <= 10 &&
+             data.user_id is string && data.user_id.size() >= 1 && data.user_id.size() <= 128 &&
+             data.created_at is timestamp && data.created_at <= request.time;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.shop_name is string && data.shop_name.size() >= 1 && data.shop_name.size() <= 80 &&
+             data.reward_name is string && data.reward_name.size() >= 1 && data.reward_name.size() <= 100 &&
+             isValidWhatsapp(data.seller_whatsapp) &&
+             data.portal_url is string && data.portal_url.size() >= 1 && data.portal_url.size() <= 200 &&
+             data.updated_at is timestamp && data.updated_at <= request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.created_at is timestamp && data.created_at <= request.time;
+    }
+
+    // 4. Collection Rules
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isBootstrappedAdmin());
+      allow list: if isBootstrappedAdmin();
+      allow create: if isBootstrappedAdmin() &&
+                       isValidId(uid) &&
+                       incoming().keys().hasAll(['email', 'created_at']) &&
+                       incoming().keys().hasOnly(['email', 'created_at']) &&
+                       isValidAdminUser(incoming());
+      allow update: if false;
+      allow delete: if isBootstrappedAdmin() && isValidId(uid);
+    }
+
+    match /store_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll(['shop_name', 'reward_name', 'seller_whatsapp', 'portal_url', 'updated_at']) &&
+                       incoming().keys().hasOnly(['shop_name', 'reward_name', 'seller_whatsapp', 'portal_url', 'updated_at']) &&
+                       isValidStoreSettings(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(settingId) &&
+                       isValidStoreSettings(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['shop_name', 'reward_name', 'seller_whatsapp', 'portal_url', 'updated_at']);
+      allow delete: if false;
+    }
+
+    match /customers/{customerWhatsapp} {
+      allow get: if isSignedIn() &&
+                    isValidWhatsapp(customerWhatsapp) &&
+                    (isAdmin() || (resource != null && resource.data.user_id == request.auth.uid));
+      allow list: if isSignedIn() &&
+                     (isAdmin() || resource.data.user_id == request.auth.uid);
+
+      // Only Admin (Seller) creates or updates customer stamp balances
+      allow create: if isAdmin() &&
+                       isValidWhatsapp(customerWhatsapp) &&
+                       incoming().whatsapp == customerWhatsapp &&
+                       incoming().keys().hasAll(['name', 'whatsapp', 'current_stamps', 'total_lifetime_stamps', 'redeemed_rewards', 'user_id', 'last_stamp_at', 'created_at']) &&
+                       incoming().keys().hasOnly(['name', 'whatsapp', 'current_stamps', 'total_lifetime_stamps', 'redeemed_rewards', 'user_id', 'last_stamp_at', 'created_at']) &&
+                       isValidCustomer(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidWhatsapp(customerWhatsapp) &&
+                       isValidCustomer(incoming()) &&
+                       incoming().whatsapp == existing().whatsapp &&
+                       incoming().created_at == existing().created_at &&
+                       incoming().user_id == existing().user_id &&
+                       (
+                         // Action: Approve +1 Stamp
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['name', 'current_stamps', 'total_lifetime_stamps', 'last_stamp_at'])) ||
+                         // Action: Claim Reward & Reset to 0/10
+                         (incoming().current_stamps == 0 &&
+                          incoming().redeemed_rewards == existing().redeemed_rewards + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['current_stamps', 'redeemed_rewards', 'last_stamp_at']))
+                       );
+
+      allow delete: if isAdmin() && isValidWhatsapp(customerWhatsapp);
+    }
+
+    match /stamp_requests/{requestId} {
+      allow get: if isSignedIn() &&
+                    isValidId(requestId) &&
+                    (isAdmin() || (resource != null && resource.data.user_id == request.auth.uid));
+      allow list: if isSignedIn() &&
+                     (isAdmin() || resource.data.user_id == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       incoming().user_id == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       !('reviewed_at' in incoming()) &&
+                       incoming().keys().hasAll(['customer_whatsapp', 'customer_name', 'request_type', 'status', 'user_id', 'created_at']) &&
+                       incoming().keys().hasOnly(['customer_whatsapp', 'customer_name', 'request_type', 'status', 'user_id', 'created_at']) &&
+                       isValidStampRequest(incoming()) &&
+                       (
+                         (incoming().request_type == 'new_register' &&
+                          !exists(/databases/$(database)/documents/customers/$(incoming().customer_whatsapp))) ||
+                         (incoming().request_type == 'add_stamp' &&
+                          exists(/databases/$(database)/documents/customers/$(incoming().customer_whatsapp)) &&
+                          (isAdmin() || get(/databases/$(database)/documents/customers/$(incoming().customer_whatsapp)).data.user_id == request.auth.uid))
+                       );
+
+      // Only Admin reviews pending requests (Terminal State Locking: only from 'pending')
+      allow update: if isAdmin() &&
+                       isValidId(requestId) &&
+                       existing().status == 'pending' &&
+                       incoming().status in ['approved', 'rejected'] &&
+                       isValidStampRequest(incoming()) &&
+                       incoming().user_id == existing().user_id &&
+                       incoming().customer_whatsapp == existing().customer_whatsapp &&
+                       incoming().customer_name == existing().customer_name &&
+                       incoming().request_type == existing().request_type &&
+                       incoming().created_at == existing().created_at &&
+                       ('reviewed_at' in incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewed_at']);
+
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /stamp_logs/{logId} {
+      allow get: if isSignedIn() &&
+                    isValidId(logId) &&
+                    (isAdmin() || (resource != null && resource.data.user_id == request.auth.uid));
+      allow list: if isSignedIn() &&
+                     (isAdmin() || resource.data.user_id == request.auth.uid);
+
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['customer_whatsapp', 'customer_name', 'action', 'stamp_before', 'stamp_after', 'user_id', 'created_at']) &&
+                       incoming().keys().hasOnly(['customer_whatsapp', 'customer_name', 'action', 'stamp_before', 'stamp_after', 'user_id', 'created_at']) &&
+                       isValidStampLog(incoming());
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

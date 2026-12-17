@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "Customer": {
+      "title": "Customer",
+      "description": "Pelanggan pemilik kartu stempel loyalitas, menggunakan nomor WhatsApp format 628xxx sebagai document ID.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Nama pelanggan (1-80 karakter)."
+        },
+        "whatsapp": {
+          "type": "string",
+          "description": "Nomor WhatsApp pelanggan format 628xxx."
+        },
+        "current_stamps": {
+          "type": "integer",
+          "description": "Jumlah cap saat ini (0 sampai 10)."
+        },
+        "total_lifetime_stamps": {
+          "type": "integer",
+          "description": "Total cap yang pernah dikumpulkan sepanjang waktu."
+        },
+        "redeemed_rewards": {
+          "type": "integer",
+          "description": "Jumlah hadiah paket menu yang sudah diklaim."
+        },
+        "user_id": {
+          "type": "string",
+          "description": "Firebase Auth UID milik pelanggan."
+        },
+        "last_stamp_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu stempel terakhir disetujui (FieldValue.serverTimestamp())."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu kartu pelanggan dibuat (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "name",
+        "whatsapp",
+        "current_stamps",
+        "total_lifetime_stamps",
+        "redeemed_rewards",
+        "user_id",
+        "last_stamp_at",
+        "created_at"
+      ]
+    },
+    "StampRequest": {
+      "title": "StampRequest",
+      "description": "Permintaan pendaftaran baru atau pengajuan +1 cap dari pembeli untuk diverifikasi penjual.",
+      "type": "object",
+      "properties": {
+        "customer_whatsapp": {
+          "type": "string",
+          "description": "Nomor WhatsApp pelanggan format 628xxx."
+        },
+        "customer_name": {
+          "type": "string",
+          "description": "Nama pelanggan."
+        },
+        "request_type": {
+          "type": "string",
+          "enum": ["new_register", "add_stamp"],
+          "description": "Jenis pengajuan: pelanggan baru atau tambah 1 cap."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Status persetujuan penjual."
+        },
+        "user_id": {
+          "type": "string",
+          "description": "Firebase Auth UID milik pengaju."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pengajuan dibuat (FieldValue.serverTimestamp())."
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pengajuan diproses penjual (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "customer_whatsapp",
+        "customer_name",
+        "request_type",
+        "status",
+        "user_id",
+        "created_at"
+      ]
+    },
+    "StampLog": {
+      "title": "StampLog",
+      "description": "Catatan riwayat perubahan cap dan klaim hadiah pelanggan.",
+      "type": "object",
+      "properties": {
+        "customer_whatsapp": {
+          "type": "string",
+          "description": "Nomor WhatsApp pelanggan format 628xxx."
+        },
+        "customer_name": {
+          "type": "string",
+          "description": "Nama pelanggan."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["new_register_stamp", "add_stamp", "claim_reward_reset", "reject_request"],
+          "description": "Jenis aksi yang dicatat."
+        },
+        "stamp_before": {
+          "type": "integer",
+          "description": "Jumlah cap sebelum aksi."
+        },
+        "stamp_after": {
+          "type": "integer",
+          "description": "Jumlah cap sesudah aksi."
+        },
+        "user_id": {
+          "type": "string",
+          "description": "Firebase Auth UID milik pelanggan terkait."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan log (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "customer_whatsapp",
+        "customer_name",
+        "action",
+        "stamp_before",
+        "stamp_after",
+        "user_id",
+        "created_at"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Pengaturan profil toko, hadiah, dan nomor WhatsApp arsip penjual.",
+      "type": "object",
+      "properties": {
+        "shop_name": {
+          "type": "string",
+          "description": "Nama kedai/toko."
+        },
+        "reward_name": {
+          "type": "string",
+          "description": "Nama hadiah 10 cap."
+        },
+        "seller_whatsapp": {
+          "type": "string",
+          "description": "Nomor WhatsApp penjual untuk arsip."
+        },
+        "portal_url": {
+          "type": "string",
+          "description": "URL dasar tautan kartu stiker / QR stand."
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "shop_name",
+        "reward_name",
+        "seller_whatsapp",
+        "portal_url",
+        "updated_at"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar UID admin toko yang diizinkan mengelola cap dan persetujuan.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Email admin."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu penetapan admin."
+        }
+      },
+      "required": ["email", "created_at"]
+    }
+  },
+  "firestore": {
+    "/customers/{customerWhatsapp}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Dokumen data stempel loyalitas per pelanggan dengan doc ID nomor WA format 628xxx."
+    },
+    "/stamp_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/StampRequest" },
+      "description": "Antrean real-time pengajuan daftar baru & +1 cap dari pembeli."
+    },
+    "/stamp_logs/{logId}": {
+      "schema": { "$ref": "#/entities/StampLog" },
+      "description": "Log audit penambahan cap, penolakan, dan klaim hadiah 10 cap."
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Pengaturan identitas toko dan arsip WhatsApp penjual."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar UID admin penjual terverifikasi."
+    }
+  }
+}
